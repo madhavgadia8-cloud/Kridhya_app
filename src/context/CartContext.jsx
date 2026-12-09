@@ -3,6 +3,7 @@ import { useAuth } from './AuthContext'
 import { loadCart, saveCart } from '../lib/auth'
 import { PRODUCTS } from '../data/products'
 import { useCatalogueVersion } from '../lib/catalogue'
+import { productCollection } from '../data/vogue'
 
 // Most pieces of one kind a single order can hold (also the cap when a product has no stock count).
 export const MAX_PER_ITEM = 10
@@ -85,7 +86,7 @@ export function CartProvider({ children }) {
       setItems((prev) => {
         const found = prev.find((i) => i.id === id)
         if (found) return prev.map((i) => (i.id === id ? { ...i, qty: Math.min(max, next) } : i))
-        return [...prev, { id, slug: product.slug, name: product.name, price: product.price, image: product.images[0], finish, qty: next }]
+        return [...prev, { id, slug: product.slug, name: product.name, price: product.price, image: product.images[0], finish, qty: next, collection: productCollection(product) }]
       })
     }
     setOpen(true)

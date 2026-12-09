@@ -282,3 +282,36 @@ export function Empty({ icon: I, title, body, action }) {
     </div>
   )
 }
+
+// "What are you adding?" - first step of a new product / post. options: [{ value, label, hint, icon }]
+export function Chooser({ title, subtitle, options, onPick, back }) {
+  return (
+    <div className="space-y-6">
+      {back}
+      <PageHeader title={title} subtitle={subtitle} />
+      <div className={cx('grid gap-4', options.length > 2 ? 'md:grid-cols-3' : 'sm:grid-cols-2')}>
+        {options.map(({ value, label, hint, icon: I }) => (
+          <button key={value} type="button" onClick={() => onPick(value)} className="group border border-gold/40 bg-[#f8f1e4] p-6 text-left transition-colors hover:border-wine-800 hover:bg-wine-900/[0.04] focus-visible:border-wine-800">
+            {I && <I size={26} className="text-gold-deep transition-colors group-hover:text-wine-700" />}
+            <span className="mt-4 block font-display text-[21px] leading-tight text-wine-900">{label}</span>
+            {hint && <span className="mt-1.5 block text-[13.5px] leading-snug text-wine-900/60">{hint}</span>}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// Two or three stacked choice cards (radio behaviour), e.g. Published / Draft.
+export function ChoiceCards({ value, onChange, options, columns = 1 }) {
+  return (
+    <div className={cx('grid gap-2', columns === 2 && 'grid-cols-2')} role="radiogroup">
+      {options.map(({ value: v, label, hint }) => (
+        <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)} className={cx('border p-3 text-left transition-colors', value === v ? 'border-wine-800 bg-wine-900/[0.04]' : 'border-wine-900/12 hover:border-wine-900/30')}>
+          <span className="block text-[13.5px] font-semibold">{label}</span>
+          {hint && <span className="block text-[12px] text-wine-900/55">{hint}</span>}
+        </button>
+      ))}
+    </div>
+  )
+}

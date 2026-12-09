@@ -17,6 +17,7 @@ const { BRAND_NAME, TAGLINE, CONTACT } = await import('../../src/data/site.js')
 
 let products = PRODUCTS.map((p) => ({ slug: p.slug, name: p.name, category: p.category, price: p.price, short: p.short }))
 let posts = POSTS.map((p) => ({ slug: p.slug, title: p.title, excerpt: p.excerpt, date: p.date }))
+let vogueArticles = []
 
 if (SB_URL && SB_KEY) {
   try {
@@ -27,7 +28,9 @@ if (SB_URL && SB_KEY) {
     }
     const [pr, po] = await Promise.all([get('products?select=slug,data,updated_at'), get('posts?select=slug,publish_at,data,updated_at')])
     if (pr.length) products = pr.map((r) => ({ slug: r.slug, name: r.data.name, category: r.data.category, price: r.data.price, short: r.data.short, lastmod: r.updated_at }))
-    if (po.length) posts = po.map((r) => ({ slug: r.slug, title: r.data.title, excerpt: r.data.excerpt, date: r.publish_at, lastmod: r.updated_at }))
+    // Vogue India articles: only those written on this site get a page (/vogue-india/:slug); linked ones point elsewhere
+    if (po.length) posts = po.filter((r) => r.data.kind !== 'vogue').map((r) => ({ slug: r.slug, title: r.data.title, excerpt: r.data.excerpt, date: r.publish_at, lastmod: r.updated_at }))
+    vogueArticles = po.filter((r) => r.data.kind === 'vogue' && !r.data.sourceUrl).map((r) => ({ slug: r.slug, lastmod: r.updated_at }))
     console.log(`[seo] using database: ${products.length} products, ${posts.length} posts`)
   } catch (e) {
     console.warn(`[seo] database unavailable (${e.message}) - using the shipped catalogue`)
@@ -37,7 +40,7 @@ if (SB_URL && SB_KEY) {
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10))
 const STATIC = [
-  ['/', '1.0', 'weekly'], ['/shop', '0.9', 'daily'], ['/collections', '0.8', 'weekly'], ['/corporate-gifting', '0.8', 'monthly'],
+  ['/', '1.0', 'weekly'], ['/shop', '0.9', 'daily'], ['/collections', '0.8', 'weekly'], ['/vogue-india', '0.8', 'weekly'], ['/corporate-gifting', '0.8', 'monthly'],
   ['/our-story', '0.6', 'monthly'], ['/about', '0.6', 'monthly'], ['/blog', '0.7', 'weekly'], ['/contact', '0.5', 'yearly'],
   ['/faq', '0.4', 'yearly'], ['/jewellery-care', '0.4', 'yearly'], ['/shipping-returns', '0.4', 'yearly'],
   ['/privacy-policy', '0.2', 'yearly'], ['/terms', '0.2', 'yearly'], ['/terms-of-service', '0.2', 'yearly'],
@@ -47,6 +50,7 @@ const urls = [
   ...CATEGORIES.filter((c) => c.collection).map((c) => ({ loc: `/collections/${c.slug}`, priority: '0.7', freq: 'weekly' })),
   ...products.map((p) => ({ loc: `/product/${p.slug}`, priority: '0.8', freq: 'weekly', lastmod: p.lastmod })),
   ...posts.map((p) => ({ loc: `/blog/${p.slug}`, priority: '0.6', freq: 'monthly', lastmod: p.lastmod || p.date })),
+  ...vogueArticles.map((p) => ({ loc: `/vogue-india/${p.slug}`, priority: '0.6', freq: 'monthly', lastmod: p.lastmod })),
 ]
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -69,6 +73,9 @@ ${CATEGORIES.filter((c) => c.collection).map((c) => `- [${c.name}](${SITE}/colle
 
 ## Products
 ${products.map((p) => `- [${p.name}](${SITE}/product/${p.slug}): ${catName[p.category] || p.category}, ${inr(p.price)}${p.short ? ` - ${p.short}` : ''}`).join('\n')}
+
+## Press
+- [Kridhya by Devanshi featured in Vogue India](${SITE}/vogue-india): the Vogue India feature, editorial coverage and the Vogue India Edit collection
 
 ## Gifting
 - [Corporate gifting & bulk orders](${SITE}/corporate-gifting): jewellery gifts for teams, clients, festivals and events, with enquiry form and WhatsApp

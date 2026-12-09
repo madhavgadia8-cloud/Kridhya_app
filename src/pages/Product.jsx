@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Breadcrumbs, FinishDot, ProductCard, SectionHeading } from '../components/ui'
 import { EASE, Stagger } from '../components/motion'
-import { PRODUCTS, getCategory, getProduct } from '../data/products'
+import { PRODUCTS, getCategory, getProduct, inShop } from '../data/products'
+import { isVogueProduct, vogueProducts } from '../data/vogue'
 import { WHATSAPP_MESSAGES, formatPrice, whatsappLink } from '../data/site'
 import { stockFor, useCart } from '../context/CartContext'
 import { IconBag, IconGift, IconMinus, IconPlus, IconWhatsApp } from '../components/Icons'
@@ -40,13 +41,15 @@ function ProductView({ product }) {
     return () => io.disconnect()
   }, [])
 
-  const related = PRODUCTS.filter((p) => p.category === product.category && p.slug !== product.slug).slice(0, 4)
+  // Vogue India pieces stay inside the Vogue India edit: their breadcrumb and "you may also like" point there, not to the shop
+  const vogue = isVogueProduct(product)
+  const related = (vogue ? vogueProducts().filter((p) => p.slug !== product.slug) : PRODUCTS.filter((p) => p.category === product.category && p.slug !== product.slug && inShop(p))).slice(0, 4)
 
   return (
     <>
       <section className="bg-ivory pb-16 pt-28 sm:pt-32">
         <div className="container-site">
-          <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: cat.name, to: cat.slug ? `/collections/${cat.slug}` : '/shop' }, { label: product.name }]} />
+          <Breadcrumbs items={[{ label: 'Home', to: '/' }, vogue ? { label: 'Vogue India', to: '/vogue-india' } : { label: cat.name, to: cat.slug ? `/collections/${cat.slug}` : '/shop' }, { label: product.name }]} />
 
           <div className="mt-6 grid gap-8 lg:grid-cols-12 lg:gap-12">
             {/* gallery */}
@@ -99,7 +102,10 @@ function ProductView({ product }) {
             {/* details */}
             <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE }} className="lg:col-span-5 lg:col-start-8">
               <div className="lg:sticky lg:top-28">
-                <p className="eyebrow text-gold-deep">{cat.name}</p>
+                <p className="eyebrow text-gold-deep">
+                  {cat.name}
+                  {isVogueProduct(product) && <> · <Link to="/vogue-india" className="link-underline text-wine-700">As featured in Vogue India</Link></>}
+                </p>
                 <h1 className="mt-3 text-[clamp(calc(1.9rem_-_2px),calc(3.2vw_-_2px),calc(2.6rem_-_2px))] leading-[1.05]">{product.name}</h1>
                 <p className="num mt-3 text-[21px] font-light">
                   {formatPrice(product.price)}
@@ -172,7 +178,7 @@ function ProductView({ product }) {
       {related.length > 0 && (
         <section className="section bg-cream">
           <div className="container-site">
-            <SectionHeading eyebrow="You may also love" title={`More ${cat.name.toLowerCase()}`} />
+            <SectionHeading eyebrow="You may also love" title={vogue ? "More from the Vogue India Edit" : `More ${cat.name.toLowerCase()}`} />
             <Stagger className="mt-8 grid grid-cols-2 gap-x-4 gap-y-9 lg:grid-cols-4 lg:gap-x-5">
               {related.map((p) => <ProductCard key={p.slug} product={p} />)}
             </Stagger>

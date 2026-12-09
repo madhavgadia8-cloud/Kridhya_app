@@ -96,6 +96,10 @@
   .num { font-family: var(--font-sans); font-variant-numeric: lining-nums tabular-nums; font-feature-settings: 'lnum' 1, 'tnum' 1; font-style: normal; }
   .scrollbar-none { scrollbar-width: none; }
   .scrollbar-none::-webkit-scrollbar { display: none; }
+  /* Vogue India page: high-contrast Didone headlines (Playfair Display, open-source; loaded by that page only) */
+  .font-vogue { font-family: 'Playfair Display', var(--font-display), Georgia, serif; font-optical-sizing: auto; }
+  .vogue-rubric { @apply font-sans text-[11px] font-semibold uppercase tracking-[0.22em]; }
+  .vogue-dropcap::first-letter { font-family: 'Playfair Display', Georgia, serif; float: left; font-size: 4.4em; line-height: 0.8; padding: 0.06em 0.12em 0 0; color: theme('colors.wine.700'); }
 }
 
 /* Phones: 17px form text (16px or more) stops iOS Safari from zooming the page on focus */

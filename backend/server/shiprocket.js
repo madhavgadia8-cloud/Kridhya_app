@@ -166,7 +166,7 @@ export async function createShipment(order) {
     billing_email: order.customer?.email,
     billing_phone: String(order.customer?.phone || '').replace(/\D/g, '').slice(-10),
     shipping_is_billing: true,
-    order_items: order.items.map((i) => ({ name: `${i.name} (${i.finish})`, sku: i.sku || i.slug, units: i.qty, selling_price: i.price, discount: 0, tax: 0, hsn: 7117 })),
+    order_items: order.items.map((i) => ({ name: `${i.collection === 'Vogue India' ? '[Vogue India] ' : ''}${i.name} (${i.finish})`, sku: i.sku || i.slug, units: i.qty, selling_price: i.price, discount: 0, tax: 0, hsn: 7117 })),
     payment_method: order.payment_status === 'cod' ? 'COD' : 'Prepaid',
     shipping_charges: order.shipping || 0,
     sub_total: order.total,

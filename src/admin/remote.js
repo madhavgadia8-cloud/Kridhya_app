@@ -68,12 +68,13 @@ export const accessToken = async () => (await sb.auth.getSession()).data.session
 /* ---------- catalogue ---------- */
 const fromRow = (r) => ({ ...r.data, id: r.id, slug: r.slug, status: r.status })
 export async function loadCatalogue() {
-  const [products, posts, popup] = await Promise.all([
+  const [products, posts, settings] = await Promise.all([
     sb.from('products').select('id, slug, status, data').then(must),
     sb.from('posts').select('id, slug, status, publish_at, data').then(must),
-    sb.from('settings').select('value').eq('key', 'popup').maybeSingle().then(must),
+    sb.from('settings').select('key, value').in('key', ['popup', 'vogue']).then(must),
   ])
-  return { products: products.map(fromRow), posts: posts.map(fromRow), popup: popup?.value || null }
+  const setting = (k) => settings.find((s) => s.key === k)?.value || null
+  return { products: products.map(fromRow), posts: posts.map(fromRow), popup: setting('popup'), vogue: setting('vogue') }
 }
 const now = () => new Date().toISOString()
 export const upsertProduct = (p) => sb.from('products').upsert({ id: p.id, slug: p.slug, status: p.status, data: p, updated_at: now() }).then(must)
@@ -84,6 +85,7 @@ export const upsertPost = (p) => sb.from('posts').upsert(postRow(p)).then(must)
 export const upsertPosts = (list) => sb.from('posts').upsert(list.map(postRow)).then(must)
 export const deletePost = (id) => sb.from('posts').delete().eq('id', id).then(must)
 export const savePopup = (value) => sb.from('settings').upsert({ key: 'popup', value, updated_at: now() }).then(must)
+export const saveVogue = (value) => sb.from('settings').upsert({ key: 'vogue', value, updated_at: now() }).then(must)
 
 /* ---------- photos ---------- */
 // Accepts a data URL (from the in-browser resizer); returns the public URL in the 'media' bucket.

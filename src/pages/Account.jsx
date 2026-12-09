@@ -4,6 +4,7 @@ import { InfoHero } from '../components/InfoPage'
 import SignIn from '../components/SignIn'
 import { IconArrow, IconBag, IconTruck, IconWhatsApp } from '../components/Icons'
 import { LotusMark } from '../components/Logo'
+import CollectionTag from '../components/CollectionTag'
 import { useAuth } from '../context/AuthContext'
 import { WHATSAPP_MESSAGES, formatPrice, whatsappLink } from '../data/site'
 import { hasBackend } from '../lib/backend'
@@ -220,7 +221,7 @@ function OrderCard({ order: o, paying, onPay, message }) {
             <img src={it.image} alt="" loading="lazy" className="h-16 w-16 shrink-0 border border-gold/30 bg-cream object-cover" />
             <div className="min-w-0 flex-1">
               <p className="truncate font-display text-[17px] leading-snug">{it.name}</p>
-              <p className="text-[12px] uppercase tracking-[0.12em] text-wine-900/55">{it.finish} · <span className="num">Qty {it.qty}</span></p>
+              <p className="flex flex-wrap items-center gap-2 text-[12px] uppercase tracking-[0.12em] text-wine-900/55"><span>{it.finish} · <span className="num">Qty {it.qty}</span></span><CollectionTag line={it} /></p>
             </div>
           </li>
         ))}

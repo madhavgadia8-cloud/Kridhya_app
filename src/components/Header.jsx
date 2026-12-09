@@ -6,6 +6,8 @@ import { useCart } from '../context/CartContext'
 import { IconBag, IconChevron, IconClose, IconMenu, IconSearch, IconUser, IconWhatsApp } from './Icons'
 import { useAuth } from '../context/AuthContext'
 import { hasBackend } from '../lib/backend'
+import { VOGUE } from '../data/vogue'
+import { useCatalogueVersion } from '../lib/catalogue'
 
 // Pages whose first section is dark - header text is beige there, burgundy on light pages.
 const DARK_TOP = ['/', '/contact', '/corporate-gifting', '/our-story', '/about', '/collections', '/checkout', '/order-confirmed', '/track-order', '/account', '/account/reset', '/faq', '/jewellery-care', '/shipping-returns', '/privacy-policy', '/terms', '/terms-of-service']
@@ -24,6 +26,9 @@ export default function Header() {
   const { user } = useAuth()
   const [menu, setMenu] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  useCatalogueVersion()
+  // the Vogue India link can be hidden from Admin > Vogue India
+  const links = NAV.filter((n) => n.to !== '/vogue-india' || VOGUE.page.showInNav !== false)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12)
@@ -59,7 +64,7 @@ export default function Header() {
 
             <nav aria-label="Primary" className="hidden justify-self-center xl:block">
               <ul className="flex items-center gap-4 2xl:gap-8">
-                {NAV.map((n) => {
+                {links.map((n) => {
                   const active = isSection(pathname, n.to)
                   return (
                     <li key={n.to}>
@@ -115,7 +120,7 @@ export default function Header() {
             </div>
             <nav aria-label="Mobile" className="flex-1 overflow-y-auto px-5 pt-3 sm:px-8">
               <ul>
-                {NAV.map((n) => {
+                {links.map((n) => {
                   const active = isSection(pathname, n.to)
                   return (
                     <li key={n.to}>

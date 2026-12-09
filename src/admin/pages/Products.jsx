@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Copy, Gem, Minus, Pencil, Plus, Search, Trash2 } from 'lucide-react'
-import { CATEGORIES, VARIANTS, slugify, stockState, uid, useAdmin } from '../store'
+import { CATEGORIES, VARIANTS, isVogueListing, slugify, stockState, uid, useAdmin } from '../store'
 import { formatPrice } from '../../data/site'
 import { Button, Card, Confirm, Empty, Input, PageHeader, Pill, Select, StatusPill, StockPill, Toast } from '../ui'
 
@@ -15,6 +15,7 @@ export default function Products() {
   const cat = params.get('cat') || 'all'
   const stock = params.get('stock') || 'all'
   const status = params.get('status') || 'all'
+  const where = params.get('in') || 'all'
   const setParam = (k, v) => setParams((p) => { const n = new URLSearchParams(p); v === 'all' ? n.delete(k) : n.set(k, v); return n }, { replace: true })
 
   const list = useMemo(() => {
@@ -22,12 +23,14 @@ export default function Products() {
     return data.products.filter((p) => {
       if (cat !== 'all' && p.category !== cat) return false
       if (status !== 'all' && p.status !== status) return false
+      if (where === 'vogue' && !isVogueListing(p)) return false
+      if (where === 'shop' && isVogueListing(p)) return false
       const s = stockState(p)
       if (stock === 'attention' && s === 'ok') return false
       if (stock !== 'all' && stock !== 'attention' && s !== stock) return false
       return !t || `${p.name} ${p.short} ${p.ribbon}`.toLowerCase().includes(t)
     })
-  }, [data.products, q, cat, stock, status])
+  }, [data.products, q, cat, stock, status, where])
 
   const duplicate = (p) => {
     const copy = { ...structuredClone(p), id: uid(), name: `${p.name} (copy)`, slug: `${slugify(p.name)}-copy-${uid().slice(0, 4)}`, status: 'draft' }
@@ -42,7 +45,7 @@ export default function Products() {
       </PageHeader>
 
       <Card className="p-3 sm:p-4">
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_180px_170px_150px]">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_170px_160px_140px_170px]">
           <label className="relative">
             <span className="sr-only">Search products</span>
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-wine-900/40" />
@@ -63,6 +66,11 @@ export default function Products() {
             <option value="all">Any status</option>
             <option value="published">Published</option>
             <option value="draft">Draft</option>
+          </Select>
+          <Select value={where} onChange={(e) => setParam('in', e.target.value)} aria-label="Appears in">
+            <option value="all">Kridhya + Vogue India</option>
+            <option value="shop">Kridhya products</option>
+            <option value="vogue">Vogue India products</option>
           </Select>
         </div>
       </Card>
@@ -92,6 +100,7 @@ export default function Products() {
                         <span className="min-w-0">
                           <span className="block max-w-[220px] truncate font-semibold hover:underline">{p.name || 'Untitled product'}</span>
                           <span className="mt-0.5 flex flex-wrap gap-1">
+                            {isVogueListing(p) && <Pill tone="gold">Vogue India</Pill>}
                             {p.ribbon && <Pill tone="gold">{p.ribbon}</Pill>}
                             <StockPill state={stockState(p)} />
                           </span>

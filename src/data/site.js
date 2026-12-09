@@ -23,6 +23,7 @@ export const NAV = [
   { label: 'Home', to: '/' },
   { label: 'Shop', to: '/shop' },
   { label: 'Collections', to: '/collections' },
+  { label: 'Vogue India', to: '/vogue-india' },
   { label: 'Corporate Gifting', to: '/corporate-gifting' },
   { label: 'Our Story', to: '/our-story' },
   { label: 'About', to: '/about' },

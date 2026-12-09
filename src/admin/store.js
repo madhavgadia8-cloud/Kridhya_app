@@ -7,6 +7,7 @@ import { createContext, createElement, useCallback, useContext, useEffect, useMe
 import { PRODUCTS, CATEGORIES } from '../data/products'
 import { POSTS } from '../data/blog'
 import { DEFAULT_POPUP, POPUP, POPUP_LIBRARY } from '../data/popup'
+import { VOGUE, mergeVoguePage } from '../data/vogue'
 import { hasBackend, rest } from '../lib/backend'
 import { dbDel, dbGet, dbSet } from './db'
 
@@ -19,6 +20,16 @@ const announce = () => { try { const c = new BroadcastChannel(CHANNEL); c.postMe
 export const VARIANTS = ['Gold', 'Rose Gold', 'Silver']
 export const RIBBONS = ['', 'Bestseller', 'New', 'Limited edition', 'Gift favourite', 'Back in stock']
 export const POST_CATEGORIES = ['Styling', 'Care', 'Gifting', 'Stories']
+// Where a product is listed, and what kind of post an entry is (journal post vs Vogue India article).
+export const LISTINGS = [
+  { value: 'shop', label: 'Kridhya product', hint: 'Shop, collections and home page' },
+  { value: 'vogue', label: 'Vogue India product', hint: 'Only on the Vogue India page' },
+]
+// The web address of the Vogue India copy made when a new product is created for both pages.
+export const vogueTwinSlug = (slug) => `${slug}-vogue-india`
+export const isVogueListing = (p) => p.listing === 'vogue' || p.listing === 'both'
+export const isVogueArticle = (p) => p.kind === 'vogue'
+export { mergeVoguePage }
 export { CATEGORIES }
 export { DEFAULT_POPUP, popupActive } from '../data/popup'
 
@@ -87,6 +98,7 @@ function productToSite(p) {
     soldOut, badge: soldOut ? 'Sold out' : p.ribbon || undefined,
     images: p.images.length ? p.images : ['/images/generated/satin-beige.webp'],
     short: p.short, description: p.description, placeholder: p.placeholder,
+    listing: p.listing || 'shop', vogueOrder: Number.isFinite(p.vogueOrder) ? p.vogueOrder : undefined,
   }
 }
 
@@ -95,7 +107,8 @@ function postToSite(p) {
     slug: p.slug, title: p.title, excerpt: p.excerpt, category: p.category,
     date: (p.publishAt || p.date || '').slice(0, 10), readTime: readTime(p),
     cover: p.cover || '/images/generated/satin-beige.webp', coverAlt: p.coverAlt || p.title,
-    seo: { title: p.seoTitle || `${p.title} | Kridhya Journal`, description: p.seoDescription || p.excerpt },
+    seo: { title: p.seoTitle || (isVogueArticle(p) ? `${p.title} | Kridhya × Vogue India` : `${p.title} | Kridhya Journal`), description: p.seoDescription || p.excerpt },
+    kind: p.kind || 'journal', source: p.source || '', sourceUrl: p.sourceUrl || '', order: Number.isFinite(p.order) ? p.order : undefined,
     body: p.body.map((b) =>
       b.type === 'img' ? { img: b.src, caption: b.text, alt: b.alt || b.text }
         : b.type === 'quote' ? { quote: b.text, cite: b.cite }
@@ -110,28 +123,38 @@ const OLD_DEFAULTS = ['/images/popups/diwali-2026.webp', '/images/popups/diwali-
 const upgradePopup = (p) => (!p ? { ...DEFAULT_POPUP } : OLD_DEFAULTS.includes(p.image) && p.id === DEFAULT_POPUP.id && !p.updatedAt ? { ...p, image: DEFAULT_POPUP.image, alt: DEFAULT_POPUP.alt } : p)
 
 // Mirror live items into the site's arrays (in place, so every existing import sees the change).
+const journalPosts = (posts) => posts.filter((p) => isLive(p) && !isVogueArticle(p)).sort((a, b) => publishTime(b) - publishTime(a)).map(postToSite)
+// Vogue India articles: admin's display order first, then newest publication date
+export const byArticleOrder = (a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || publishTime(b) - publishTime(a)
+function applyVogue(posts, page) {
+  VOGUE.articles = posts.filter((p) => isLive(p) && isVogueArticle(p)).sort(byArticleOrder).map(postToSite)
+  VOGUE.page = mergeVoguePage(page)
+}
 export function applyToSite(data) {
   if (!data) return
   PRODUCTS.splice(0, PRODUCTS.length, ...data.products.filter((p) => p.status === 'published').map(productToSite))
-  POSTS.splice(0, POSTS.length, ...data.posts.filter(isLive).sort((a, b) => publishTime(b) - publishTime(a)).map(postToSite))
+  POSTS.splice(0, POSTS.length, ...journalPosts(data.posts))
   Object.assign(POPUP, DEFAULT_POPUP, upgradePopup(data.popup))
+  applyVogue(data.posts, data.vogue)
 }
 // Database mode: each part comes from the database as soon as it has content there; until the catalogue is
 // imported, products/posts fall back to the shipped ones (but a saved pop-up is always used).
 function applyLive(d) {
   const imported = d.products.length > 0 || d.posts.length > 0
   PRODUCTS.splice(0, PRODUCTS.length, ...(d.products.length ? d.products.filter((p) => p.status === 'published').map(productToSite) : structuredClone(DEFAULT_PRODUCTS)))
-  POSTS.splice(0, POSTS.length, ...(imported ? d.posts.filter(isLive).sort((a, b) => publishTime(b) - publishTime(a)).map(postToSite) : structuredClone(DEFAULT_POSTS)))
+  POSTS.splice(0, POSTS.length, ...(imported ? journalPosts(d.posts) : structuredClone(DEFAULT_POSTS)))
   Object.assign(POPUP, DEFAULT_POPUP, d.popup ? upgradePopup(d.popup) : {})
+  applyVogue(d.posts, d.vogue)
 }
 
 function applyDefaults() {
   PRODUCTS.splice(0, PRODUCTS.length, ...structuredClone(DEFAULT_PRODUCTS))
   POSTS.splice(0, POSTS.length, ...structuredClone(DEFAULT_POSTS))
   Object.assign(POPUP, DEFAULT_POPUP)
+  applyVogue([], null)
 }
 
-export const seedData = () => ({ products: DEFAULT_PRODUCTS.map(productFromSite), posts: DEFAULT_POSTS.map(postFromSite), popup: { ...DEFAULT_POPUP }, updatedAt: Date.now() })
+export const seedData = () => ({ products: DEFAULT_PRODUCTS.map(productFromSite), posts: DEFAULT_POSTS.map(postFromSite), popup: { ...DEFAULT_POPUP }, vogue: mergeVoguePage(null), updatedAt: Date.now() })
 
 /* ---------- public site ---------- */
 
@@ -140,10 +163,11 @@ async function fetchLive() {
   const [products, posts, settings] = await Promise.all([
     rest('products?select=id,slug,status,data'),
     rest('posts?select=id,slug,status,publish_at,data'),
-    rest('settings?select=value&key=eq.popup'),
+    rest('settings?select=key,value&key=in.(popup,vogue)'),
   ])
   const row = (r) => ({ ...r.data, id: r.id, slug: r.slug, status: r.status })
-  return { products: products.map(row), posts: posts.map(row), popup: settings[0]?.value || null }
+  const setting = (k) => settings.find((s) => s.key === k)?.value || null
+  return { products: products.map(row), posts: posts.map(row), popup: setting('popup'), vogue: setting('vogue') }
 }
 const readCache = () => { try { return JSON.parse(localStorage.getItem(CACHE)) } catch { return null } }
 const writeCache = (d) => { try { localStorage.setItem(CACHE, JSON.stringify(d)) } catch { /* full or blocked */ } }
@@ -210,13 +234,13 @@ export function AdminStoreProvider({ children, initialData = null }) {
   const reload = useCallback(async () => {
     if (!hasBackend) {
       const saved = await dbGet(KEY)
-      setData(saved?.products ? { ...saved, popup: upgradePopup(saved.popup) } : seedData())
+      setData(saved?.products ? { ...saved, popup: upgradePopup(saved.popup), vogue: mergeVoguePage(saved.vogue) } : seedData())
       return
     }
     try {
       const remote = await loadRemote()
       const d = await remote.loadCatalogue()
-      setData({ ...d, popup: d.popup || { ...DEFAULT_POPUP }, empty: !d.products.length && !d.posts.length })
+      setData({ ...d, popup: d.popup || { ...DEFAULT_POPUP }, vogue: mergeVoguePage(d.vogue), empty: !d.products.length && !d.posts.length })
       setLoadError('')
     } catch (e) {
       setLoadError(e.message || 'Could not reach the database.')
@@ -301,11 +325,29 @@ export function AdminStoreProvider({ children, initialData = null }) {
         mutate((d) => ({ ...d, popup: next }))
         remoteWrite((r) => r.savePopup(next))
       },
+      saveVogue: (page) => {
+        const next = { ...page, updatedAt: Date.now() }
+        mutate((d) => ({ ...d, vogue: next }))
+        remoteWrite((r) => r.saveVogue(next))
+      },
+      // several products / posts at once (display order changes) - one write each, applied together locally
+      saveProducts: (list) => {
+        const at = Date.now()
+        const byId = new Map(list.map((p) => [p.id, { ...p, updatedAt: at }]))
+        mutate((d) => ({ ...d, products: [...d.products.map((x) => byId.get(x.id) || x), ...[...byId.values()].filter((p) => !d.products.some((x) => x.id === p.id))] }))
+        remoteWrite((r) => r.upsertProducts([...byId.values()]))
+      },
+      savePosts: (list) => {
+        const at = Date.now()
+        const byId = new Map(list.map((p) => [p.id, { ...p, updatedAt: at }]))
+        mutate((d) => ({ ...d, posts: [...d.posts.map((x) => byId.get(x.id) || x), ...[...byId.values()].filter((p) => !d.posts.some((x) => x.id === p.id))] }))
+        remoteWrite((r) => r.upsertPosts([...byId.values()]))
+      },
       // photos: database mode uploads to Supabase Storage; preview mode keeps the data URL
       uploadImage: async (dataUrl) => (hasBackend ? (await loadRemote()).uploadImage(dataUrl) : dataUrl),
       // backup restore / first import into the database (uploads any embedded photos first)
       replaceAll: async (next, onProgress) => {
-        if (!hasBackend) return setData({ ...next, popup: upgradePopup(next.popup), updatedAt: Date.now() })
+        if (!hasBackend) return setData({ ...next, popup: upgradePopup(next.popup), vogue: mergeVoguePage(next.vogue), updatedAt: Date.now() })
         const r = await loadRemote()
         const up = async (src) => (src?.startsWith('data:') ? r.uploadImage(src) : src)
         const products = []
@@ -319,10 +361,17 @@ export function AdminStoreProvider({ children, initialData = null }) {
           posts.push({ ...p, cover: await up(p.cover), body: await Promise.all(p.body.map(async (b) => (b.type === 'img' ? { ...b, src: await up(b.src) } : b))) })
         }
         const popup = next.popup ? { ...next.popup, image: await up(next.popup.image) } : null
+        const vogue = next.vogue
+          ? { ...next.vogue,
+              hero: { ...next.vogue.hero, image: await up(next.vogue.hero?.image) },
+              closing: { ...next.vogue.closing, image: await up(next.vogue.closing?.image) },
+              about: { ...next.vogue.about, gallery: await Promise.all((next.vogue.about?.gallery || []).map(up)) } }
+          : null
         onProgress?.('Saving to the database…')
         if (products.length) await r.upsertProducts(products)
         if (posts.length) await r.upsertPosts(posts)
         if (popup) await r.savePopup(popup)
+        if (vogue) await r.saveVogue(vogue)
         announce()
         await reload()
       },
@@ -343,17 +392,18 @@ export function AdminStoreProvider({ children, initialData = null }) {
 
 export const useAdmin = () => useContext(Ctx)
 
-export const newProduct = () => ({
+export const newProduct = (listing = 'shop') => ({
   id: uid(), slug: '', name: '', category: CATEGORIES[0].slug, price: '', comparePrice: '', ribbon: '', short: '', description: '',
   images: [], variants: Object.fromEntries(VARIANTS.map((v, i) => [v, { enabled: i === 0, stock: 0, sku: '' }])),
-  lowStock: 3, status: 'draft', placeholder: false,
+  lowStock: 3, status: 'draft', placeholder: false, listing,
 })
 
 const localNow = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16) }
-export const newPost = () => ({
-  id: uid(), slug: '', title: '', category: POST_CATEGORIES[0], publishAt: localNow(), date: localNow().slice(0, 10),
+export const newPost = (kind = 'journal') => ({
+  id: uid(), slug: '', title: '', category: kind === 'vogue' ? 'Vogue India' : POST_CATEGORIES[0], publishAt: localNow(), date: localNow().slice(0, 10),
   excerpt: '', cover: '', coverAlt: '', body: [{ id: uid(), type: 'p', text: '', size: 'md' }],
   seoTitle: '', seoDescription: '', status: 'draft',
+  kind, ...(kind === 'vogue' ? { source: 'Vogue India', sourceUrl: '' } : {}),
 })
 
 // Every photograph already on the site, offered as a library when adding images.
@@ -367,6 +417,7 @@ export function libraryGroups(data) {
     ...(data?.products || []).flatMap((p) => p.images.map((src) => ({ src, label: p.name }))),
     ...(data?.posts || []).flatMap((p) => [{ src: p.cover, label: p.title }, ...p.body.filter((b) => b.type === 'img').map((b) => ({ src: b.src, label: p.title }))]),
     ...(data?.popup?.image ? [{ src: data.popup.image, label: data.popup.name || 'Pop-up banner' }] : []),
+    ...(data?.vogue ? [data.vogue.hero?.image, data.vogue.closing?.image, ...(data.vogue.about?.gallery || [])].map((src) => ({ src, label: 'Vogue India page' })) : []),
   ].filter(({ src }) => src && !src.startsWith('/images/'))
   return [
     group('Your uploads', uploaded),

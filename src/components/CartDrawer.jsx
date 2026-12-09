@@ -5,6 +5,7 @@ import { useCart } from '../context/CartContext'
 import { formatPrice } from '../data/site'
 import { IconClose, IconGift, IconMinus, IconPlus } from './Icons'
 import { EASE } from './motion'
+import CollectionTag from './CollectionTag'
 
 export default function CartDrawer() {
   const { items, open, setOpen, update, subtotal, notice, setNotice, problems, limitFor } = useCart()
@@ -70,7 +71,7 @@ export default function CartDrawer() {
                             <Link to={`/product/${i.slug}`} onClick={() => setOpen(false)} className="font-display text-[21px] leading-tight">{i.name}</Link>
                             <p className="num shrink-0 text-[15px]">{formatPrice(i.price * i.qty)}</p>
                           </div>
-                          <p className="mt-1 text-[12px] uppercase tracking-[0.18em] text-wine-900/60">{i.finish}</p>
+                          <p className="mt-1 flex flex-wrap items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-wine-900/60">{i.finish}<CollectionTag line={i} /></p>
                           {problems.includes(i.id) ? (
                             <p className="mt-1 text-[13px] font-semibold text-wine-600">Sold out - please remove</p>
                           ) : limitFor(i) <= 3 ? (

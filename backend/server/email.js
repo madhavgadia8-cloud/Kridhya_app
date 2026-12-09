@@ -44,7 +44,7 @@ const button = (href, label) =>
   `<p style="margin:22px 0;"><a href="${href}" style="display:inline-block;background:#45101F;color:#F1E6D3;text-decoration:none;font-family:Arial,sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase;padding:13px 22px;">${esc(label)}</a></p>`
 
 const itemsTable = (o) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border-top:1px solid #E7D6BC;">
-${o.items.map((i) => `<tr><td style="padding:10px 0;border-bottom:1px solid #E7D6BC;">${esc(i.name)}<br><span style="color:#8a7a6a;font-size:12px;">${esc(i.finish)} · Qty ${i.qty}</span></td><td style="padding:10px 0;border-bottom:1px solid #E7D6BC;text-align:right;">${inr(i.price * i.qty)}</td></tr>`).join('')}
+${o.items.map((i) => `<tr><td style="padding:10px 0;border-bottom:1px solid #E7D6BC;">${esc(i.name)}<br><span style="color:#8a7a6a;font-size:12px;">${esc(i.finish)} · Qty ${i.qty}${i.collection === 'Vogue India' ? ' · Vogue India Edit' : ''}</span></td><td style="padding:10px 0;border-bottom:1px solid #E7D6BC;text-align:right;">${inr(i.price * i.qty)}</td></tr>`).join('')}
 <tr><td style="padding:8px 0;color:#8a7a6a;">Shipping</td><td style="padding:8px 0;text-align:right;color:#8a7a6a;">${o.shipping ? inr(o.shipping) : 'Free'}</td></tr>
 <tr><td style="padding:8px 0;font-weight:bold;">Total</td><td style="padding:8px 0;text-align:right;font-weight:bold;">${inr(o.total)}</td></tr></table>`
 

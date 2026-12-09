@@ -7,7 +7,7 @@ import { SectionHeading, TextLink } from '../components/ui'
 import CoverflowCarousel from '../components/CoverflowCarousel'
 import { FadeUp, ParallaxImage, Stagger, TiltCard, VelocityMarquee, blurChild } from '../components/motion'
 import { IMG, srcSetFor } from '../data/images'
-import { CATEGORIES, COLLECTIONS, HIGHLIGHTS, byCategory, PRODUCTS, getProduct } from '../data/products'
+import { CATEGORIES, COLLECTIONS, HIGHLIGHTS, byCategory, PRODUCTS, getProduct, inShop } from '../data/products'
 import { POSTS } from '../data/blog'
 import { TAGLINE, WHATSAPP_MESSAGES, formatPrice, whatsappLink } from '../data/site'
 import { IconArrow, IconWhatsApp } from '../components/Icons'
@@ -133,7 +133,7 @@ function Bestsellers() {
   const [tab, setTab] = useState('all')
   const version = useCatalogueVersion()
   const list = useMemo(
-    () => (tab === 'all' ? [...PRODUCTS].filter((p) => !p.soldOut).sort((a, b) => !!b.badge - !!a.badge) : PRODUCTS.filter((p) => p.category === tab)).slice(0, 8),
+    () => (tab === 'all' ? PRODUCTS.filter((p) => !p.soldOut && inShop(p)).sort((a, b) => !!b.badge - !!a.badge) : PRODUCTS.filter((p) => p.category === tab && inShop(p))).slice(0, 8),
     [tab, version],
   )
   return (

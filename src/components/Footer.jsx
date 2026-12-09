@@ -11,6 +11,7 @@ const HOUSE = [
   { label: 'About Us', to: '/about' },
   { label: 'Corporate Gifting', to: '/corporate-gifting' },
   { label: 'Journals', to: '/blog' },
+  { label: 'Vogue India', to: '/vogue-india' },
 ]
 
 export default function Footer() {

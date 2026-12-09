@@ -166,7 +166,7 @@ export function Breadcrumbs({ items }) {
       <ol className="flex flex-wrap items-center gap-1.5 text-[12px] uppercase tracking-[0.16em] text-wine-900/55">
         {items.map((it, i) => (
           <li key={i} className="flex items-center gap-1.5">
-            {it.to ? <Link to={it.to} className="link-underline inline-block py-2.5 hover:text-gold-deep">{it.label}</Link> : <span aria-current="page" className="text-wine-900">{it.label}</span>}
+            {it.to ? <Link to={it.to} state={it.state} className="link-underline inline-block py-2.5 hover:text-gold-deep">{it.label}</Link> : <span aria-current="page" className="text-wine-900">{it.label}</span>}
             {i < items.length - 1 && <IconChevron size={11} />}
           </li>
         ))}

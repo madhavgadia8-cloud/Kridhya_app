@@ -193,9 +193,13 @@ export const PRODUCTS = [
   }),
 ]
 
+// Admin "Appears in": 'shop' (default), 'vogue' (Vogue India page only) or 'both'.
+// Every published product keeps its own page (/product/:slug) and can be bought; Vogue India pieces are left out of every shop listing.
+export const inShop = (p) => p.listing !== 'vogue' && p.listing !== 'both'
+export const shopProducts = () => PRODUCTS.filter(inShop)
 export const getProduct = (slug) => PRODUCTS.find((x) => x.slug === slug)
 export const getCategory = (slug) => CATEGORIES.find((c) => c.slug === slug)
-export const byCategory = (slug) => PRODUCTS.filter((x) => x.category === slug)
+export const byCategory = (slug) => PRODUCTS.filter((x) => x.category === slug && inShop(x))
 
 // "Jewellery Highlights" (Home). Hand-picked pieces; the first is shown large. Edit slugs / lines here.
 export const HIGHLIGHTS = [

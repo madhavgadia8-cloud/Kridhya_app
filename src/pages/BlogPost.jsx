@@ -5,34 +5,39 @@ import { Breadcrumbs, Ornament, ProductCard } from '../components/ui'
 import { EASE, FadeUp, Stagger } from '../components/motion'
 import { POSTS, getPost } from '../data/blog'
 import { srcSetFor } from '../data/images'
-import { PRODUCTS } from '../data/products'
+import { PRODUCTS, inShop } from '../data/products'
+import { getVogueArticle, vogueProducts } from '../data/vogue'
+import { useCatalogueVersion } from '../lib/catalogue'
 import { PostCard, fmtDate } from './Blog'
 import useDocumentMeta from '../hooks/useDocumentMeta'
 import NotFound from './NotFound'
 import { PARA_SIZES, renderInline } from '../lib/richtext'
 
-export default function BlogPost() {
+// Journal posts live at /blog/:slug; Vogue India articles written on the site (no external link) at /vogue-india/:slug.
+export default function BlogPost({ vogue = false }) {
   const { slug } = useParams()
-  const post = getPost(slug)
-  if (!post) return <NotFound />
-  return <Article key={slug} post={post} />
+  useCatalogueVersion()
+  const post = vogue ? getVogueArticle(slug) : getPost(slug)
+  if (!post || (vogue && post.sourceUrl)) return <NotFound />
+  return <Article key={slug} post={post} vogue={vogue} />
 }
 
-function Article({ post }) {
+function Article({ post, vogue }) {
   useDocumentMeta(post.seo.title, post.seo.description)
   const ref = useRef(null)
   const reduce = useReducedMotion()
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
   const y = useTransform(scrollYProgress, [0, 1], reduce ? ['0%', '0%'] : ['0%', '20%'])
-  const others = POSTS.filter((p) => p.slug !== post.slug).slice(0, 3)
-  const shop = PRODUCTS.filter((p) => p.badge && !p.soldOut).slice(0, 4)
+  const others = vogue ? [] : POSTS.filter((p) => p.slug !== post.slug).slice(0, 3)
+  const vp = vogue ? vogueProducts().filter((p) => !p.soldOut) : []
+  const shop = (vp.length ? vp : PRODUCTS.filter((p) => p.badge && !p.soldOut && inShop(p))).slice(0, 4)
 
   return (
     <>
       <article>
         <header className="bg-ivory pt-28 sm:pt-32">
           <div className="container-site max-w-4xl text-center">
-            <div className="flex justify-center"><Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Journal', to: '/blog' }, { label: post.category }]} /></div>
+            <div className="flex justify-center"><Breadcrumbs items={vogue ? [{ label: 'Home', to: '/' }, { label: 'Vogue India', to: '/vogue-india', state: { restoreScroll: true } }, { label: post.source || 'Article' }] : [{ label: 'Home', to: '/' }, { label: 'Journal', to: '/blog' }, { label: post.category }]} /></div>
             <motion.h1 initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE }} className="mx-auto mt-5 max-w-2xl font-display text-[clamp(1.65rem,3vw,2.35rem)] font-normal leading-[1.15]">
               {post.title}
             </motion.h1>
@@ -73,7 +78,11 @@ function Article({ post }) {
                 })}
               </div>
               <div className="mt-8 border-t border-wine-900/10 pt-5 text-[14px] text-wine-900/70">
-                Looking for the right piece? <Link to="/shop" className="link-underline text-wine-700">Explore the collection</Link> or read about <Link to="/corporate-gifting" className="link-underline text-wine-700">corporate gifting</Link>.
+                {vogue ? (
+                  <>Back to <Link to="/vogue-india" state={{ restoreScroll: true }} className="link-underline text-wine-700">the Vogue India feature</Link> or <Link to="/vogue-india#collection" className="link-underline text-wine-700">shop the Vogue India Edit</Link>.</>
+                ) : (
+                  <>Looking for the right piece? <Link to="/shop" className="link-underline text-wine-700">Explore the collection</Link> or read about <Link to="/corporate-gifting" className="link-underline text-wine-700">corporate gifting</Link>.</>
+                )}
               </div>
             </div>
           </div>
@@ -90,14 +99,14 @@ function Article({ post }) {
         </div>
       </section>
 
-      <section className="section bg-ivory">
+      {others.length > 0 && <section className="section bg-ivory">
         <div className="container-site">
           <h2 className="h-section">More from the Journal</h2>
           <Stagger className="mt-8 grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {others.map((p) => <PostCard key={p.slug} post={p} />)}
           </Stagger>
         </div>
-      </section>
+      </section>}
     </>
   )
 }

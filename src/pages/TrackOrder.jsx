@@ -6,6 +6,7 @@ import { WHATSAPP_MESSAGES, formatPrice, whatsappLink } from '../data/site'
 import { hasBackend, rpc } from '../lib/backend'
 import { ORDER_STAGES, fmtDateTime, stageIndex, stageOf } from '../lib/orders'
 import useDocumentMeta from '../hooks/useDocumentMeta'
+import CollectionTag from '../components/CollectionTag'
 
 // Customers look up an order with its number + the phone number used at checkout (track_order in the database).
 export default function TrackOrder() {
@@ -109,7 +110,7 @@ function Result({ order }) {
         {(order.items || []).map((it, i) => (
           <li key={i} className="flex items-center gap-4 py-3">
             {it.image && <img src={it.image} alt="" className="h-14 w-14 shrink-0 bg-cream object-cover" />}
-            <p className="flex-1 text-[15px]">{it.name} <span className="text-wine-900/55">· {it.finish}</span></p>
+            <p className="flex-1 text-[15px]">{it.name} <span className="text-wine-900/55">· {it.finish}</span> <CollectionTag line={it} className="ml-1" /></p>
             <p className="num text-[14px] text-wine-900/65">× {it.qty}</p>
           </li>
         ))}

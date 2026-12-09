@@ -6,6 +6,7 @@ import { ORDER_STAGES, fmtDateTime, isActive, stageOf } from '../../lib/orders'
 import { useOrders } from '../orders'
 import { hasBackend } from '../store'
 import { Button, Card, Empty, Input, PageHeader, Pill } from '../ui'
+import { isVogueLine } from '../../data/vogue'
 
 const TABS = [
   ['new', 'New', (o) => o.status === 'placed'],
@@ -88,7 +89,7 @@ export default function Orders() {
                   <tr key={o.id} onClick={() => nav(`/admin/orders/${o.id}`)} className="cursor-pointer hover:bg-wine-900/[0.03]">
                     <td className="px-4 py-3"><span className="num block font-semibold">{o.order_no}</span><span className="text-[12px] text-wine-900/50">{fmtDateTime(o.created_at)}</span></td>
                     <td className="px-3 py-3"><span className="block font-medium">{o.customer?.name}</span><span className="num text-[12px] text-wine-900/50">{o.customer?.phone}</span></td>
-                    <td className="num px-3 py-3 text-wine-900/70">{o.items.reduce((n, i) => n + i.qty, 0)}</td>
+                    <td className="px-3 py-3 text-wine-900/70"><span className="num">{o.items.reduce((n, i) => n + i.qty, 0)}</span>{o.items.some(isVogueLine) && <span className="ml-2"><Pill tone="gold">{o.items.every(isVogueLine) ? 'Vogue India' : 'Vogue + Kridhya'}</Pill></span>}</td>
                     <td className="num px-3 py-3 text-right font-semibold">{formatPrice(o.total)}</td>
                     <td className="px-3 py-3"><PaymentBadge status={o.payment_status} /></td>
                     <td className="px-4 py-3"><StatusBadge status={o.status} /></td>

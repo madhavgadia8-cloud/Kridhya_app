@@ -7,6 +7,7 @@ import { hasBackend } from '../../lib/backend'
 import { orderApi, useOrders } from '../orders'
 import { Button, Confirm, Field, Input, PageHeader, Pill, Section, Textarea, Toast, cx } from '../ui'
 import { PaymentBadge, StatusBadge } from './Orders'
+import CollectionTag from '../../components/CollectionTag'
 
 export default function OrderDetail() {
   const { id } = useParams()
@@ -130,7 +131,7 @@ export default function OrderDetail() {
               {order.items.map((it, i) => (
                 <li key={i} className="flex items-center gap-3 py-3">
                   {it.image && <img src={it.image} alt="" className="h-12 w-12 shrink-0 bg-cream object-cover" />}
-                  <div className="min-w-0 flex-1"><p className="truncate text-[14px] font-semibold">{it.name}</p><p className="text-[12.5px] text-wine-900/55">{it.finish}{it.sku ? ` · ${it.sku}` : ''}</p></div>
+                  <div className="min-w-0 flex-1"><p className="flex min-w-0 items-center gap-2"><span className="truncate text-[14px] font-semibold">{it.name}</span><CollectionTag line={it} always className="shrink-0" /></p><p className="text-[12.5px] text-wine-900/55">{it.finish}{it.sku ? ` · ${it.sku}` : ''}</p></div>
                   <p className="num text-[13.5px] text-wine-900/65">{it.qty} × {formatPrice(it.price)}</p>
                   <p className="num w-24 text-right text-[14px] font-semibold">{formatPrice(it.qty * it.price)}</p>
                 </li>

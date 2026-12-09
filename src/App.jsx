@@ -1,5 +1,5 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import Lenis from 'lenis'
 import Header from './components/Header'
@@ -18,6 +18,7 @@ import Story from './pages/Story'
 import About from './pages/About'
 import Blog from './pages/Blog'
 import BlogPost from './pages/BlogPost'
+import VogueIndia from './pages/VogueIndia'
 import Contact from './pages/Contact'
 import NotFound from './pages/NotFound'
 import Checkout from './pages/Checkout'
@@ -60,12 +61,56 @@ function useSmoothScroll(enabled) {
   }, [reduce, enabled])
 }
 
-const scrollTop = () => (lenis ? lenis.scrollTo(0, { immediate: true }) : window.scrollTo(0, 0))
+// smooth scrolling caches the page height, so it re-measures first (otherwise a jump on a taller page gets cut short)
+const scrollTo = (y) => {
+  window.scrollTo(0, y)
+  if (lenis) { lenis.resize(); lenis.scrollTo(y, { immediate: true, force: true }) }
+}
+
+// Scroll memory: Back / Forward (and a reload) return the visitor to where they were on the page, e.g. back to
+// the same article card on /vogue-india after reading it. A link can ask for the same with state { restoreScroll: true }
+// (the article page's "Back to the Vogue India feature" link), which uses the last position seen on that path.
+const SCROLL_KEY = 'kridhya:scroll'
+const scrollMemory = (() => { try { return JSON.parse(sessionStorage.getItem(SCROLL_KEY)) || {} } catch { return {} } })()
+const remember = (key, path, y) => {
+  scrollMemory[key] = y
+  scrollMemory[`path:${path}`] = y
+  try { sessionStorage.setItem(SCROLL_KEY, JSON.stringify(scrollMemory)) } catch { /* private mode: memory only */ }
+}
+// the new page renders a moment after the old one fades out: wait until it is tall enough, then jump
+function restoreScroll(y) {
+  let tries = 0
+  const go = () => {
+    const room = document.documentElement.scrollHeight - window.innerHeight
+    if (room >= y - 2 || tries++ > 90) scrollTo(Math.min(y, Math.max(room, 0)))
+    else requestAnimationFrame(go)
+  }
+  requestAnimationFrame(go)
+}
+
+function useScrollMemory(location, navType) {
+  const target = useRef(0)
+  useEffect(() => { if ('scrollRestoration' in history) history.scrollRestoration = 'manual' }, [])
+  // where the page we are going to should open
+  const saved = navType === 'POP' ? scrollMemory[location.key] : location.state?.restoreScroll && !location.hash ? scrollMemory[`path:${location.pathname}`] : undefined
+  target.current = Number.isFinite(saved) ? saved : 0
+  // keep this page's position up to date while it is on screen
+  useEffect(() => {
+    const save = () => remember(location.key, location.pathname, window.scrollY)
+    window.addEventListener('scroll', save, { passive: true })
+    return () => window.removeEventListener('scroll', save)
+  }, [location.key, location.pathname])
+  // first load / reload
+  useEffect(() => { if (target.current) restoreScroll(target.current) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // called once the old page has faded out
+  return () => (target.current ? restoreScroll(target.current) : scrollTo(0))
+}
 
 export default function App() {
   const location = useLocation()
   const isAdmin = location.pathname === '/admin' || location.pathname.startsWith('/admin/')
   useSmoothScroll(!isAdmin)
+  const afterPageExit = useScrollMemory(location, useNavigationType())
   // when the admin publishes in another tab, re-render the shop/journal with the new catalogue
   const [catalogueVersion, setCatalogueVersion] = useState(0)
   useEffect(() => {
@@ -100,7 +145,7 @@ export default function App() {
         </a>
         <ScrollProgress />
         <Header />
-        <AnimatePresence mode="wait" onExitComplete={scrollTop}>
+        <AnimatePresence mode="wait" onExitComplete={afterPageExit}>
           <motion.div
             key={location.pathname}
             initial={{ opacity: 0 }}
@@ -119,6 +164,8 @@ export default function App() {
                 <Route path="/about" element={<About />} />
                 <Route path="/blog" element={<Blog />} />
                 <Route path="/blog/:slug" element={<BlogPost />} />
+                <Route path="/vogue-india" element={<VogueIndia />} />
+                <Route path="/vogue-india/:slug" element={<BlogPost vogue />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/checkout" element={<Checkout />} />
                 <Route path="/order-confirmed" element={<OrderConfirmed />} />

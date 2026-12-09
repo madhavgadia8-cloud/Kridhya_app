@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { BookOpen, Database, ExternalLink, Gem, LayoutDashboard, LogOut, Megaphone, Menu, ShoppingBag, X } from 'lucide-react'
+import { BookOpen, Database, ExternalLink, Gem, LayoutDashboard, LogOut, Megaphone, Menu, Newspaper, ShoppingBag, X } from 'lucide-react'
 import Logo, { BRAND } from '../components/Logo'
 import Mandala from '../components/Mandala'
 import Login from './Login'
@@ -15,6 +15,7 @@ import Posts from './pages/Posts'
 import PostEditor from './pages/PostEditor'
 import DataPage from './pages/DataPage'
 import PopupPage from './pages/PopupPage'
+import VoguePage from './pages/VoguePage'
 import Orders from './pages/Orders'
 import OrderDetail from './pages/OrderDetail'
 
@@ -23,6 +24,7 @@ const NAV = [
   { to: '/admin/orders', label: 'Orders', icon: ShoppingBag },
   { to: '/admin/products', label: 'Products', icon: Gem },
   { to: '/admin/journal', label: 'Journal', icon: BookOpen },
+  { to: '/admin/vogue', label: 'Vogue India', icon: Newspaper },
   { to: '/admin/popup', label: 'Pop-up banner', icon: Megaphone },
   { to: '/admin/data', label: 'Data & backup', icon: Database },
 ]
@@ -122,6 +124,7 @@ function Shell({ user, onSignOut }) {
               <Route path="journal" element={<Posts />} />
               <Route path="journal/new" element={<PostEditor />} />
               <Route path="journal/:id" element={<PostEditor />} />
+              <Route path="vogue" element={<VoguePage />} />
               <Route path="popup" element={<PopupPage />} />
               <Route path="data" element={<DataPage />} />
               <Route path="*" element={<Dashboard />} />

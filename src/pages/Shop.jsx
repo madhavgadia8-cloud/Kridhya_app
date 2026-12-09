@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Breadcrumbs, FinishDot, ProductCard } from '../components/ui'
 import { EASE, Stagger } from '../components/motion'
-import { CATEGORIES, PRODUCTS, getCategory } from '../data/products'
+import { CATEGORIES, getCategory, shopProducts } from '../data/products'
 import { IconChevronDown, IconClose, IconSearch } from '../components/Icons'
 import useDocumentMeta from '../hooks/useDocumentMeta'
 import { useCatalogueVersion } from '../lib/catalogue'
@@ -43,7 +43,7 @@ export default function Shop() {
 
   const version = useCatalogueVersion()
   const filtered = useMemo(() => {
-    let list = PRODUCTS
+    let list = shopProducts()
     if (category !== 'all') list = list.filter((p) => p.category === category)
     if (finish) list = list.filter((p) => p.finishes.includes(finish))
     if (q) list = list.filter((p) => `${p.name} ${p.short}`.toLowerCase().includes(q.toLowerCase()))

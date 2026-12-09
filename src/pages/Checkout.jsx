@@ -10,6 +10,8 @@ import { api, payWithRazorpay } from '../lib/razorpay'
 import { useAuth } from '../context/AuthContext'
 import { accessToken, loadProfile, saveProfile } from '../lib/auth'
 import SignIn from '../components/SignIn'
+import CollectionTag from '../components/CollectionTag'
+import { lineCollection } from '../data/vogue'
 
 // Checkout.
 //  - Store server live (/api, see backend/server): live Shiprocket delivery charge for the PIN code, then
@@ -171,7 +173,7 @@ export default function Checkout() {
     const payload = {
       customer: { name: form.name, email: form.email, phone: form.phone },
       address: { line1: form.address, line2: form.address2, city: form.city, state: form.state, pin },
-      items: items.map((i) => ({ slug: i.slug, name: i.name, finish: i.finish, qty: i.qty })),
+      items: items.map((i) => ({ slug: i.slug, name: i.name, finish: i.finish, qty: i.qty, collection: lineCollection(i) })),
       payment: form.payment,
       note: form.note,
     }
@@ -226,7 +228,7 @@ export default function Checkout() {
                   {items.map((i) => (
                     <li key={i.id} className="flex items-center gap-4 py-3">
                       <img src={i.image} alt="" className="h-16 w-14 shrink-0 bg-cream object-cover" />
-                      <p className="flex-1 text-[15px] leading-snug">{i.name} <span className="block text-[12px] uppercase tracking-[0.14em] text-wine-900/55">{i.finish} · <span className="num">Qty {i.qty}</span></span></p>
+                      <p className="flex-1 text-[15px] leading-snug">{i.name} <CollectionTag line={i} className="ml-1" /> <span className="block text-[12px] uppercase tracking-[0.14em] text-wine-900/55">{i.finish} · <span className="num">Qty {i.qty}</span></span></p>
                       <p className="num text-[15px]">{formatPrice(i.price * i.qty)}</p>
                     </li>
                   ))}
@@ -324,7 +326,7 @@ export default function Checkout() {
                             <p className="font-display text-[20px] leading-tight">{i.name}</p>
                             <p className="num shrink-0 text-[15px]">{formatPrice(i.price * i.qty)}</p>
                           </div>
-                          <p className="mt-1 text-[12px] uppercase tracking-[0.16em] text-wine-900/60">{i.finish} · <span className="num">Qty {i.qty}</span></p>
+                          <p className="mt-1 flex flex-wrap items-center gap-2 text-[12px] uppercase tracking-[0.16em] text-wine-900/60"><span>{i.finish} · <span className="num">Qty {i.qty}</span></span><CollectionTag line={i} /></p>
                         </div>
                       </li>
                     ))}

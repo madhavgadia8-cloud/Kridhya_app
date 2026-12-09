@@ -1,22 +1,40 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ExternalLink, Trash2 } from 'lucide-react'
-import { CATEGORIES, RIBBONS, VARIANTS, newProduct, slugify, stockOf, stockState, useAdmin } from '../store'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, Check, ExternalLink, Trash2 } from 'lucide-react'
+import { CATEGORIES, LISTINGS, RIBBONS, VARIANTS, isVogueListing, newProduct, slugify, stockOf, stockState, uid, useAdmin, vogueTwinSlug } from '../store'
 import { formatPrice } from '../../data/site'
 import { FinishDot } from '../../components/ui'
-import { Button, Card, Confirm, Field, ImageManager, Input, PageHeader, Section, Select, StatusPill, StockPill, Textarea, Toast, Toggle } from '../ui'
+import { Button, Card, ChoiceCards, Confirm, Field, ImageManager, Input, PageHeader, Pill, Section, Select, StatusPill, StockPill, Textarea, Toast, Toggle } from '../ui'
 
+// New product: opens straight in the editor. Where it appears is chosen there with the "Appears in" tick boxes
+// (Kridhya product / Vogue India product; both ticked creates two separate products on save).
+// ?listing=vogue or ?listing=both (from Admin > Vogue India) pre-ticks the boxes; the default is Kridhya product.
 export default function ProductEditor() {
   const { id } = useParams()
+  const [params] = useSearchParams()
+  const listing = ['vogue', 'both'].includes(params.get('listing')) ? params.get('listing') : 'shop'
+  return <Editor key={id || listing} id={id} listing={listing} />
+}
+
+function Editor({ id, listing }) {
   const { data, saveProduct, deleteProduct } = useAdmin()
   const existing = data.products.find((p) => p.id === id)
   const nav = useNavigate()
-  const [p, setP] = useState(() => (existing ? structuredClone(existing) : newProduct()))
+  const [p, setP] = useState(() => (existing ? { listing: 'shop', ...structuredClone(existing) } : newProduct(listing === 'vogue' ? 'vogue' : 'shop')))
+  // new products only: which pages it is created for (both ticked = two products)
+  const [where, setWhere] = useState({ shop: listing !== 'vogue', vogue: listing !== 'shop' })
+  const both = !existing && where.shop && where.vogue
+  const toggleWhere = (k) => {
+    const next = { ...where, [k]: !where[k] }
+    if (!next.shop && !next.vogue) return // at least one
+    setWhere(next)
+    set('listing', next.shop ? 'shop' : 'vogue')
+  }
   const [slugTouched, setSlugTouched] = useState(!!existing)
   const [errors, setErrors] = useState({})
   const [toast, setToast] = useState('')
   const [del, setDel] = useState(false)
-  const dirty = useMemo(() => JSON.stringify(p) !== JSON.stringify(existing ?? newProduct()), [p, existing])
+  const dirty = useMemo(() => JSON.stringify(p) !== JSON.stringify(existing ? { listing: 'shop', ...existing } : newProduct(listing === 'vogue' ? 'vogue' : 'shop')), [p, existing, listing])
 
   if (id && !existing) return <p className="py-16 text-center text-wine-900/60">That product no longer exists. <Link className="font-semibold underline" to="/admin/products">Back to products</Link></p>
 
@@ -29,6 +47,7 @@ export default function ProductEditor() {
     if (!p.name.trim()) e.name = 'Give the product a name.'
     if (!p.slug.trim()) e.slug = 'A web address is required.'
     else if (data.products.some((x) => x.slug === p.slug && x.id !== p.id)) e.slug = 'Another product already uses this address.'
+    else if (both && data.products.some((x) => x.slug === vogueTwinSlug(p.slug))) e.slug = `The Vogue India copy needs the address “${vogueTwinSlug(p.slug)}”, which is already used.`
     if (!(Number(p.price) > 0)) e.price = 'Enter a price above zero.'
     if (p.comparePrice && Number(p.comparePrice) <= Number(p.price)) e.comparePrice = 'Should be higher than the price.'
     if (!VARIANTS.some((v) => p.variants[v].enabled)) e.variants = 'Turn on at least one finish.'
@@ -39,10 +58,18 @@ export default function ProductEditor() {
 
   const save = (status = p.status) => {
     const next = { ...p, status, slug: slugify(p.slug) }
+    // joins the end of the Vogue India collection the first time it is added there
+    if (isVogueListing(next) && !Number.isFinite(next.vogueOrder))
+      next.vogueOrder = Math.max(0, ...data.products.filter((x) => x.id !== next.id && isVogueListing(x) && Number.isFinite(x.vogueOrder)).map((x) => x.vogueOrder)) + 1
     setP(next)
     if (!validate(next)) return
     saveProduct(next)
-    setToast(status === 'published' ? 'Saved and published' : 'Saved as draft')
+    if (both) {
+      // the Vogue India copy: same details, its own id, web address and place at the end of the collection
+      const order = Math.max(0, ...data.products.filter((x) => isVogueListing(x) && Number.isFinite(x.vogueOrder)).map((x) => x.vogueOrder)) + 1
+      saveProduct({ ...structuredClone(next), id: uid(), listing: 'vogue', slug: vogueTwinSlug(next.slug), vogueOrder: order, createdAt: Date.now() })
+      setToast(`Created 2 products: a Kridhya product and a Vogue India product (${status === 'published' ? 'published' : 'drafts'})`)
+    } else setToast(status === 'published' ? 'Saved and published' : 'Saved as draft')
     if (!existing) nav(`/admin/products/${next.id}`, { replace: true })
   }
 
@@ -53,6 +80,7 @@ export default function ProductEditor() {
       <Link to="/admin/products" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-wine-900/60 hover:text-wine-900"><ArrowLeft size={14} /> Products</Link>
       <PageHeader title={existing ? p.name || 'Untitled product' : 'New product'} subtitle={existing ? `Last updated ${new Date(existing.updatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}` : 'Fill in the details, then save as a draft or publish.'}>
         <StatusPill status={p.status} />
+        {isVogueListing(p) && <Pill tone="gold">Vogue India</Pill>}
         {existing?.status === 'published' && (
           <Link to={`/product/${existing.slug}`} target="_blank" className="inline-flex h-10 items-center gap-1.5 px-2 text-[13px] font-semibold text-wine-700 hover:underline"><ExternalLink size={14} /> View in shop</Link>
         )}
@@ -136,6 +164,24 @@ export default function ProductEditor() {
 
         {/* preview + publish */}
         <div className="space-y-5 lg:sticky lg:top-20 lg:self-start">
+          <Section title="Appears in" hint="Where visitors find this piece">
+            {existing ? (
+              <ChoiceCards value={p.listing} onChange={(v) => set('listing', v)} options={LISTINGS} />
+            ) : (
+              <div className="grid gap-2" role="group" aria-label="Create this product as">
+                {LISTINGS.map(({ value: v, label, hint }) => (
+                  <button key={v} type="button" role="checkbox" aria-checked={where[v]} onClick={() => toggleWhere(v)}
+                    className={`flex items-start gap-3 border p-3 text-left transition-colors ${where[v] ? 'border-wine-800 bg-wine-900/[0.04]' : 'border-wine-900/12 hover:border-wine-900/30'}`}>
+                    <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center border ${where[v] ? 'border-wine-800 bg-wine-800 text-ivory' : 'border-wine-900/30'}`}>{where[v] && <Check size={12} strokeWidth={3} />}</span>
+                    <span><span className="block text-[13.5px] font-semibold">{label}</span><span className="block text-[12px] text-wine-900/55">{hint}</span></span>
+                  </button>
+                ))}
+                {both && <p className="text-[12.5px] leading-snug text-wine-900/55">Saving creates <strong className="font-semibold text-wine-900">two separate products</strong>: a Kridhya product at “/product/{slugify(p.slug) || '…'}” and a Vogue India product at “/product/{vogueTwinSlug(slugify(p.slug) || '…')}”. Each has its own stock and can be edited on its own afterwards.</p>}
+              </div>
+            )}
+            {!both && p.listing === 'vogue' && <p className="mt-3 text-[12.5px] leading-snug text-wine-900/55">Not listed in the shop, but it keeps its own product page and can be added to the bag from the Vogue India page.</p>}
+            {isVogueListing(p) && <Link to="/admin/vogue?tab=collection" className="mt-3 inline-block text-[12.5px] font-semibold text-wine-700 hover:underline">Change its order in the Vogue India collection</Link>}
+          </Section>
           <Section title="Visibility">
             <div className="grid grid-cols-2 gap-2">
               {[['published', 'Published', 'Visible in the shop'], ['draft', 'Draft', 'Hidden from visitors']].map(([v, t, d]) => (
