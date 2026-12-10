@@ -38,7 +38,8 @@ export async function onAuthChange(cb) {
   return () => data.subscription.unsubscribe()
 }
 
-// Step 1: email a 6-digit code (and a sign-in link) to the shopper.
+// Step 1: email a 6-digit code to the shopper. The email's content comes from Supabase > Authentication >
+// Emails > "Magic Link" template, which must show {{ .Token }} (see backend/README.md), or shoppers get a link instead.
 export async function sendCode(email) {
   const sb = await client()
   const { error } = await sb.auth.signInWithOtp({

@@ -105,7 +105,7 @@ export default function SignIn({ title = 'Welcome to Kridhya', intro = 'Sign in 
       {mode === 'signin' && <p className="mt-4 text-[14.5px] leading-relaxed text-wine-900/70">{intro}</p>}
       {mode === 'forgot' && <p className="mt-2 text-[14.5px] text-wine-900/70">Enter your email and we’ll send a link to choose a new password.</p>}
       {mode === 'code' && <p className="mt-2 text-[14.5px] text-wine-900/70">We’ll email you a 6-digit code - no password needed.</p>}
-      {mode === 'code-verify' && <p className="mt-2 text-[14.5px] text-wine-900/70">We sent a code to <strong className="font-semibold text-wine-900">{f.email}</strong>. Enter it below, or tap the link in the email.</p>}
+      {mode === 'code-verify' && <p className="mt-2 text-[14.5px] text-wine-900/70">We sent a code to <strong className="font-semibold text-wine-900">{f.email}</strong>. Enter it below to sign in - you’ll stay on this page. (Check spam if it hasn’t arrived.)</p>}
       {mode === 'sent' && <p role="status" className="mt-3 text-[15px] leading-relaxed text-wine-900/80">{notice}</p>}
 
       {mode !== 'sent' && (

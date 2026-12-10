@@ -130,7 +130,7 @@ Settings in Supabase:
 - **Authentication → Emails → Templates:** use links with `token_hash`. Our pages check them, so they work in any browser or device, and email link scanners can't use them up. In each template, replace the `{{ .ConfirmationURL }}` link with:
   - **Reset Password:** `{{ .SiteURL }}/account/reset?token_hash={{ .TokenHash }}&type=recovery`
   - **Confirm signup:** `{{ .SiteURL }}/account?token_hash={{ .TokenHash }}&type=signup`
-  - **Magic Link:** `{{ .SiteURL }}/account?token_hash={{ .TokenHash }}&type=email`, and also show the code with `{{ .Token }}`
+  - **Magic Link:** this is the "Sign in with a code" email. It must show the code `{{ .Token }}` (the shopper types it on the page they were on, so they stay there). A link is optional: `{{ .SiteURL }}/account?token_hash={{ .TokenHash }}&type=email`. Without `{{ .Token }}` in the template, Supabase sends only a link and no code.
   - **Change Email Address:** `{{ .SiteURL }}/account?token_hash={{ .TokenHash }}&type=email_change`
 
 ### Order emails (Brevo API)

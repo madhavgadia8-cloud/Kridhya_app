@@ -4,7 +4,7 @@ import { ArrowLeft, Check, ExternalLink, Trash2 } from 'lucide-react'
 import { CATEGORIES, LISTINGS, RIBBONS, VARIANTS, isVogueListing, newProduct, slugify, stockOf, stockState, uid, useAdmin, vogueTwinSlug } from '../store'
 import { formatPrice } from '../../data/site'
 import { FinishDot } from '../../components/ui'
-import { Button, Card, ChoiceCards, Confirm, Field, ImageManager, Input, PageHeader, Pill, Section, Select, StatusPill, StockPill, Textarea, Toast, Toggle } from '../ui'
+import { Button, Card, Confirm, Field, ImageManager, Input, PageHeader, Pill, Section, Select, StatusPill, StockPill, Textarea, Toast, Toggle } from '../ui'
 
 // New product: opens straight in the editor. Where it appears is chosen there with the "Appears in" tick boxes
 // (Kridhya product / Vogue India product; both ticked creates two separate products on save).
@@ -21,14 +21,20 @@ function Editor({ id, listing }) {
   const existing = data.products.find((p) => p.id === id)
   const nav = useNavigate()
   const [p, setP] = useState(() => (existing ? { listing: 'shop', ...structuredClone(existing) } : newProduct(listing === 'vogue' ? 'vogue' : 'shop')))
-  // new products only: which pages it is created for (both ticked = two products)
-  const [where, setWhere] = useState({ shop: listing !== 'vogue', vogue: listing !== 'shop' })
-  const both = !existing && where.shop && where.vogue
+  // which pages it appears in. Ticking both makes a separate copy for the other page on save
+  // (a new product: Kridhya product + Vogue India copy; an existing one: a copy for the page it isn't on yet).
+  const own = existing?.listing || 'shop'
+  const whereOf = (l) => ({ shop: l === 'shop' || l === 'both', vogue: l === 'vogue' || l === 'both' })
+  const [where, setWhere] = useState(() => (existing ? whereOf(own) : { shop: listing !== 'vogue', vogue: listing !== 'shop' }))
+  const both = where.shop && where.vogue
+  // the page a new copy is made for ('both' is the legacy single-product-on-both-pages setting: no copy)
+  const copyFor = !both ? null : !existing ? 'vogue' : own === 'both' ? null : own === 'shop' ? 'vogue' : 'shop'
+  const copySlug = (slug) => (copyFor === 'vogue' ? vogueTwinSlug(slug) : slug.endsWith('-vogue-india') ? slug.slice(0, -'-vogue-india'.length) : `${slug}-kridhya`)
   const toggleWhere = (k) => {
     const next = { ...where, [k]: !where[k] }
     if (!next.shop && !next.vogue) return // at least one
     setWhere(next)
-    set('listing', next.shop ? 'shop' : 'vogue')
+    set('listing', next.shop && next.vogue ? (existing ? own : 'shop') : next.shop ? 'shop' : 'vogue')
   }
   const [slugTouched, setSlugTouched] = useState(!!existing)
   const [errors, setErrors] = useState({})
@@ -47,7 +53,7 @@ function Editor({ id, listing }) {
     if (!p.name.trim()) e.name = 'Give the product a name.'
     if (!p.slug.trim()) e.slug = 'A web address is required.'
     else if (data.products.some((x) => x.slug === p.slug && x.id !== p.id)) e.slug = 'Another product already uses this address.'
-    else if (both && data.products.some((x) => x.slug === vogueTwinSlug(p.slug))) e.slug = `The Vogue India copy needs the address “${vogueTwinSlug(p.slug)}”, which is already used.`
+    else if (copyFor && data.products.some((x) => x.slug === copySlug(p.slug))) e.slug = `The ${copyFor === 'vogue' ? 'Vogue India' : 'Kridhya'} copy needs the address “${copySlug(p.slug)}”, which is already used - that copy probably exists already (see Products).`
     if (!(Number(p.price) > 0)) e.price = 'Enter a price above zero.'
     if (p.comparePrice && Number(p.comparePrice) <= Number(p.price)) e.comparePrice = 'Should be higher than the price.'
     if (!VARIANTS.some((v) => p.variants[v].enabled)) e.variants = 'Turn on at least one finish.'
@@ -64,11 +70,16 @@ function Editor({ id, listing }) {
     setP(next)
     if (!validate(next)) return
     saveProduct(next)
-    if (both) {
-      // the Vogue India copy: same details, its own id, web address and place at the end of the collection
-      const order = Math.max(0, ...data.products.filter((x) => isVogueListing(x) && Number.isFinite(x.vogueOrder)).map((x) => x.vogueOrder)) + 1
-      saveProduct({ ...structuredClone(next), id: uid(), listing: 'vogue', slug: vogueTwinSlug(next.slug), vogueOrder: order, createdAt: Date.now() })
-      setToast(`Created 2 products: a Kridhya product and a Vogue India product (${status === 'published' ? 'published' : 'drafts'})`)
+    if (copyFor) {
+      // the copy: same details, its own id and web address (a Vogue India copy goes to the end of the collection)
+      const copy = { ...structuredClone(next), id: uid(), listing: copyFor, slug: copySlug(next.slug), createdAt: Date.now() }
+      if (copyFor === 'vogue') copy.vogueOrder = Math.max(0, ...data.products.filter((x) => x.id !== next.id && isVogueListing(x) && Number.isFinite(x.vogueOrder)).map((x) => x.vogueOrder), Number.isFinite(next.vogueOrder) ? next.vogueOrder : 0) + 1
+      else delete copy.vogueOrder
+      saveProduct(copy)
+      setWhere(whereOf(next.listing)) // this product stays where it was; the copy is edited on its own
+      setToast(existing
+        ? `Saved, and created a separate ${copyFor === 'vogue' ? 'Vogue India' : 'Kridhya'} product at /product/${copy.slug}`
+        : `Created 2 products: a Kridhya product and a Vogue India product (${status === 'published' ? 'published' : 'drafts'})`)
     } else setToast(status === 'published' ? 'Saved and published' : 'Saved as draft')
     if (!existing) nav(`/admin/products/${next.id}`, { replace: true })
   }
@@ -165,10 +176,8 @@ function Editor({ id, listing }) {
         {/* preview + publish */}
         <div className="space-y-5 lg:sticky lg:top-20 lg:self-start">
           <Section title="Appears in" hint="Where visitors find this piece">
-            {existing ? (
-              <ChoiceCards value={p.listing} onChange={(v) => set('listing', v)} options={LISTINGS} />
-            ) : (
-              <div className="grid gap-2" role="group" aria-label="Create this product as">
+            {(
+              <div className="grid gap-2" role="group" aria-label="Show this product as">
                 {LISTINGS.map(({ value: v, label, hint }) => (
                   <button key={v} type="button" role="checkbox" aria-checked={where[v]} onClick={() => toggleWhere(v)}
                     className={`flex items-start gap-3 border p-3 text-left transition-colors ${where[v] ? 'border-wine-800 bg-wine-900/[0.04]' : 'border-wine-900/12 hover:border-wine-900/30'}`}>
@@ -176,7 +185,8 @@ function Editor({ id, listing }) {
                     <span><span className="block text-[13.5px] font-semibold">{label}</span><span className="block text-[12px] text-wine-900/55">{hint}</span></span>
                   </button>
                 ))}
-                {both && <p className="text-[12.5px] leading-snug text-wine-900/55">Saving creates <strong className="font-semibold text-wine-900">two separate products</strong>: a Kridhya product at “/product/{slugify(p.slug) || '…'}” and a Vogue India product at “/product/{vogueTwinSlug(slugify(p.slug) || '…')}”. Each has its own stock and can be edited on its own afterwards.</p>}
+                {copyFor && !existing && <p className="text-[12.5px] leading-snug text-wine-900/55">Saving creates <strong className="font-semibold text-wine-900">two separate products</strong>: a Kridhya product at “/product/{slugify(p.slug) || '…'}” and a Vogue India product at “/product/{copySlug(slugify(p.slug) || '…')}”. Each has its own stock and can be edited on its own afterwards.</p>}
+                {copyFor && existing && <p className="text-[12.5px] leading-snug text-wine-900/55">Saving keeps this product as it is and creates <strong className="font-semibold text-wine-900">a separate {copyFor === 'vogue' ? 'Vogue India' : 'Kridhya'} product</strong> with the same details at “/product/{copySlug(slugify(p.slug) || '…')}”. It has its own stock and is edited on its own.</p>}
               </div>
             )}
             {!both && p.listing === 'vogue' && <p className="mt-3 text-[12.5px] leading-snug text-wine-900/55">Not listed in the shop, but it keeps its own product page and can be added to the bag from the Vogue India page.</p>}
@@ -215,7 +225,7 @@ function Editor({ id, listing }) {
       {/* sticky save bar */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gold/30 bg-ivory/95 backdrop-blur lg:left-[248px]">
         <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-3 sm:px-8">
-          <p className="text-[13px] text-wine-900/60">{dirty ? 'You have unsaved changes' : 'No unsaved changes'}</p>
+          <p className="text-[13px] text-wine-900/60">{dirty || copyFor ? 'You have unsaved changes' : 'No unsaved changes'}</p>
           <div className="flex gap-2">
             <Button variant="ghost" onClick={() => save('draft')}>Save draft</Button>
             <Button onClick={() => save('published')}>{p.status === 'published' && existing?.status === 'published' ? 'Save changes' : 'Publish'}</Button>
