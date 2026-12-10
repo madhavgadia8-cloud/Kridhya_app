@@ -7,6 +7,7 @@ import { POSTS } from '../data/blog'
 import { srcSetFor } from '../data/images'
 import { IconArrow, IconSearch } from '../components/Icons'
 import useDocumentMeta from '../hooks/useDocumentMeta'
+import { plainText } from '../lib/richtext'
 
 export const fmtDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -94,7 +95,7 @@ function PostRow({ post, featured, flip }) {
         <div className={`min-w-0 break-words [overflow-wrap:anywhere] md:col-span-7 lg:col-span-8 ${flip ? 'md:order-1 lg:pl-6 lg:pr-10' : 'md:order-2 lg:pl-10 lg:pr-6'}`}>
           <p className="eyebrow text-gold-deep">{post.category}</p>
           <h2 className="mt-4 text-[clamp(calc(1.6rem_-_4px),calc(2.8vw_-_4px),calc(2.3rem_-_4px))] leading-[1.1] transition-colors group-hover:text-wine-600">{post.title}</h2>
-          <p className="mt-3 max-w-[62ch] text-[14px] leading-relaxed text-wine-900/70">{post.excerpt}</p>
+          <p className="mt-3 max-w-[62ch] text-[14px] leading-relaxed text-wine-900/70">{plainText(post.excerpt)}</p>
           <p className="mt-4 text-[13px] text-wine-900/55">{fmtDate(post.date)} · {post.readTime}</p>
           <span className="mt-6 inline-flex items-center gap-3 text-[11px] uppercase tracking-[0.22em] text-wine-800">
             <span className="link-underline">Read more</span> <IconArrow size={14} className="transition-transform group-hover:translate-x-1" />
@@ -114,7 +115,7 @@ export function PostCard({ post }) {
         </div>
         <p className="mt-5 text-[10px] uppercase tracking-[0.22em] text-gold-deep">{post.category} · {post.readTime}</p>
         <h3 className="mt-1.5 font-display text-[20px] leading-snug transition-colors group-hover:text-wine-600">{post.title}</h3>
-        <p className="mt-2 line-clamp-2 text-[13px] text-wine-900/65">{post.excerpt}</p>
+        <p className="mt-2 line-clamp-2 text-[13px] text-wine-900/65">{plainText(post.excerpt)}</p>
         <span className="mt-4 inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-wine-800">
           <span className="link-underline">Read more</span> <IconArrow size={14} />
         </span>

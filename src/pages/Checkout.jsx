@@ -205,7 +205,7 @@ export default function Checkout() {
     }
   }
 
-  const shippingLine = !store ? null : !/^\d{6}$/.test(pin) ? 'Enter your PIN code' : quoting ? 'Checking…' : q?.error ? 'Calculated on order' : q?.serviceable === false ? 'Not deliverable' : q ? (q.shipping === 0 ? 'Free' : formatPrice(q.shipping)) : '…'
+  const shippingLine = !store ? null : !/^\d{6}$/.test(pin) ? 'Enter your PIN code' : quoting ? 'Checking…' : q?.error ? 'Not available' : q?.serviceable === false ? 'Not deliverable' : q ? (q.shipping === 0 ? 'Free' : formatPrice(q.shipping)) : '…'
   const total = q?.serviceable ? q.total : subtotal
   const payments = !store
     ? [{ id: 'online', label: 'Confirm on WhatsApp', hint: hasBackend ? 'We confirm your order and share a payment link' : 'Preview only - no payment is taken on this site yet' }]
@@ -337,6 +337,8 @@ export default function Checkout() {
                       <dt>Shipping{form.payment === 'cod' && store?.codFee > 0 && q?.serviceable ? ' (incl. COD fee)' : ''}</dt>
                       <dd className="num">{store ? shippingLine : 'Confirmed on order'}</dd>
                     </div>
+                    {/* the quote failed (usually an item in the bag that is no longer for sale): say why instead of hiding it */}
+                    {q?.error && !quoting && <p role="alert" className="text-[13px] font-medium leading-snug text-wine-600">{q.error}</p>}
                     {q?.serviceable && (q.courier || q.etd || q.days) && (
                       <p className="flex items-start gap-2 text-[13px] text-wine-900/65">
                         <IconTruck size={16} className="mt-0.5 shrink-0 text-gold-deep" />

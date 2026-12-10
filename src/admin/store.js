@@ -10,6 +10,7 @@ import { DEFAULT_POPUP, POPUP, POPUP_LIBRARY } from '../data/popup'
 import { VOGUE, mergeVoguePage } from '../data/vogue'
 import { hasBackend, rest } from '../lib/backend'
 import { dbDel, dbGet, dbSet } from './db'
+import { listItems, tableRows } from '../lib/richtext'
 
 export { hasBackend }
 const KEY = 'catalogue-v1'
@@ -61,7 +62,9 @@ function postFromSite(p) {
       : b.h3 ? { id: uid(), type: 'h3', text: b.h3 }
         : b.img ? { id: uid(), type: 'img', src: b.img, text: b.caption || '', alt: b.alt || b.caption || '' }
           : b.quote ? { id: uid(), type: 'quote', text: b.quote, cite: b.cite || '' }
-            : { id: uid(), type: 'p', text: b.p, size: b.size || 'md' },
+            : b.ul || b.ol ? { id: uid(), type: b.ul ? 'ul' : 'ol', text: (b.ul || b.ol).join('\n') }
+              : b.table ? { id: uid(), type: 'table', text: b.table.map((r) => r.join(' | ')).join('\n') }
+                : { id: uid(), type: 'p', text: b.p, size: b.size || 'md' },
   )
   return {
     id: uid(), slug: p.slug, title: p.title, category: p.category, date: p.date, publishAt: `${p.date}T09:00`,
@@ -113,7 +116,9 @@ function postToSite(p) {
       b.type === 'img' ? { img: b.src, caption: b.text, alt: b.alt || b.text }
         : b.type === 'quote' ? { quote: b.text, cite: b.cite }
           : b.type === 'p' ? { p: b.text, size: b.size || 'md' }
-            : { [b.type]: b.text },
+            : b.type === 'ul' || b.type === 'ol' ? { [b.type]: listItems(b.text) }
+              : b.type === 'table' ? { table: tableRows(b.text) }
+                : { [b.type]: b.text },
     ),
   }
 }

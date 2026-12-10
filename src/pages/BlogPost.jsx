@@ -11,7 +11,7 @@ import { useCatalogueVersion } from '../lib/catalogue'
 import { PostCard, fmtDate } from './Blog'
 import useDocumentMeta from '../hooks/useDocumentMeta'
 import NotFound from './NotFound'
-import { PARA_SIZES, renderInline } from '../lib/richtext'
+import { PARA_SIZES, RichList, RichTable, renderInline } from '../lib/richtext'
 
 // Journal posts live at /blog/:slug; Vogue India articles written on the site (no external link) at /vogue-india/:slug.
 export default function BlogPost({ vogue = false }) {
@@ -55,11 +55,13 @@ function Article({ post, vogue }) {
         <div className="bg-ivory py-8 sm:py-10">
           <div className="container-site">
             <div className="mx-auto w-full max-w-3xl">
-              <FadeUp as="p" className="font-display text-[clamp(1.15rem,1.6vw,1.35rem)] font-normal leading-relaxed text-wine-700">{post.excerpt}</FadeUp>
+              <FadeUp as="p" className="font-display text-[clamp(1.15rem,1.6vw,1.35rem)] font-normal leading-relaxed text-wine-700">{renderInline(post.excerpt)}</FadeUp>
               <div className="mt-7 space-y-5 text-[15px] leading-[1.8] text-wine-900/80">
                 {post.body.map((b, i) => {
-                  if (b.h2) return <h2 key={i} className="!mt-9 font-display text-[clamp(1.25rem,1.9vw,1.5rem)] font-normal leading-snug text-wine-900">{b.h2}</h2>
-                  if (b.h3) return <h3 key={i} className="!mt-8 font-display text-[19px] font-normal text-wine-900">{b.h3}</h3>
+                  if (b.h2) return <h2 key={i} className="!mt-9 font-display text-[clamp(1.25rem,1.9vw,1.5rem)] font-normal leading-snug text-wine-900">{renderInline(b.h2)}</h2>
+                  if (b.h3) return <h3 key={i} className="!mt-8 font-display text-[19px] font-normal text-wine-900">{renderInline(b.h3)}</h3>
+                  if (b.ul || b.ol) return <RichList key={i} items={b.ul || b.ol} ordered={!!b.ol} />
+                  if (b.table) return <RichTable key={i} rows={b.table} className="!my-7" />
                   if (b.quote)
                     return (
                       <blockquote key={i} className="!my-9 border-l-2 border-gold pl-6">
